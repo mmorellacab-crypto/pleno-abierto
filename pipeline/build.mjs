@@ -28,6 +28,9 @@ const CABECERAS = { 'Accept-Language': 'es-ES,es;q=0.9,en;q=0.7', 'Cache-Control
 const PAUSA_MS = Number(process.env.PLENO_PAUSA_MS ?? 400); // uso diligente: peticiones espaciadas
 
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
+// Correcciones verificadas de la agenda (ver pipeline/correcciones-proximas.json).
+const FICHERO_CORRECCIONES = path.join(RAIZ, 'pipeline', 'correcciones-proximas.json');
+const CORRECCIONES = existsSync(FICHERO_CORRECCIONES) ? JSON.parse(await readFile(FICHERO_CORRECCIONES, 'utf8')) : {};
 
 async function pedir(url, tipo = 'json', intentos = 3) {
   for (let i = 1; i <= intentos; i += 1) {
@@ -165,7 +168,8 @@ export async function main() {
       },
     },
     temas: cats.categorias.map((c) => ({ id: c.id, nombre: c.label })),
-    proximas: await construirProximas({ pedir, ecetm: ECETM }),
+    ...(CORRECCIONES.legislatura ? { estadoLegislatura: CORRECCIONES.legislatura } : {}),
+    proximas: await construirProximas({ pedir, ecetm: ECETM, correcciones: CORRECCIONES.proximas || [] }),
     grupos: gruposPresentes(registros),
     leyes: registros,
   };

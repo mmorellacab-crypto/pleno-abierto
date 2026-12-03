@@ -81,3 +81,22 @@ test('dataset publicado: coherente y con atribución', () => {
     }
   }
 });
+
+test('agenda: las correcciones sustituyen o añaden votaciones y las caducadas se retiran', async () => {
+  const { aplicarCorrecciones, descartarCaducadas, hoyMadrid } = await import('./diputados.mjs');
+  const items = [
+    { id: 'a', fecha: '2026-11-18', titulo: 'A', estado: 'pendiente', a_favor: null },
+    { id: 'b', fecha: '2026-11-18', titulo: 'B', estado: 'votada', a_favor: 10, en_contra: 2, abstenciones: 0 },
+    { id: 'c', fecha: '2026-11-10', titulo: 'C', estado: 'prevista' },
+    { id: 'd', fecha: '2026-12-10', titulo: 'D', estado: 'prevista' },
+  ];
+  const corr = [
+    { id: 'a', fecha: '2026-11-18', titulo: 'A', estado: 'votada', aprobada: true, fuente: 'https://www.boe.es/x' },
+    { id: 'e', fecha: '2026-11-18', titulo: 'E', estado: 'votada', aprobada: true, fuente: 'https://www.boe.es/y' },
+  ];
+  const r = descartarCaducadas(aplicarCorrecciones(items, corr), '2026-12-03');
+  assert.deepEqual(r.map((p) => p.id), ['d', 'a', 'b', 'e']);
+  assert.equal(r.find((p) => p.id === 'a').estado, 'votada');
+  assert.equal(r.find((p) => p.id === 'b').a_favor, 10);
+  assert.equal(hoyMadrid(new Date('2026-12-02T23:30:00Z')), '2026-12-03');
+});

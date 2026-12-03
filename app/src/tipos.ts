@@ -41,6 +41,8 @@ export interface Dataset {
   };
   temas: { id: string; nombre: string }[];
   proximas?: Proxima[];
+  /** Situación de la legislatura (p. ej. Cortes disueltas), con un aviso para mostrar. */
+  estadoLegislatura?: { disuelta: boolean; aviso: string; fuente: string };
   grupos: Record<string, { corto: string; nombre: string }>;
   leyes: Ley[];
 }
@@ -55,6 +57,7 @@ export interface Proxima {
   articulos: string[]; // índice oficial de artículos (BOE)
   totales: { si: number; no: number; abstencion: number } | null;
   aprobada: boolean | null;
+  organo?: string; // p. ej. «Diputación Permanente» si no la votó el Pleno
 }
 
 export interface Diputado {

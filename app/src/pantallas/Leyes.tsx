@@ -15,9 +15,18 @@ export default function Leyes({ datos, abrir, verProximas }: { datos: Dataset; a
   const grupos = Object.entries(datos.grupos);
   const hayFiltros = f.temas.length || f.grupo || f.resultado !== 'todas' || f.texto;
 
-  const proximas = (datos.proximas ?? []).filter((p) => p.estado === 'prevista' || p.estado === 'pendiente');
+  const hoy = new Date().toISOString().slice(0, 10);
+  // Una votación con fecha pasada nunca se muestra como anunciada.
+  const proximas = (datos.proximas ?? []).filter((p) => (p.estado === 'prevista' || p.estado === 'pendiente') && p.fecha >= hoy);
+  const legislatura = datos.estadoLegislatura;
   const cabecera = (
     <View style={s.cab}>
+      {legislatura?.disuelta && (
+        <View style={s.aviso2} accessibilityRole="text">
+          <Text style={s.aviso2Icono}>🏛️</Text>
+          <Text style={[s.aviso2Txt, { flex: 1, fontSize: 13 }]}>{legislatura.aviso}</Text>
+        </View>
+      )}
       {proximas.length > 0 && (
         <Pressable onPress={verProximas} style={s.aviso2} accessibilityRole="button">
           <Text style={s.aviso2Icono}>🔔</Text>

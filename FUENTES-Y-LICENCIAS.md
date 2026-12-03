@@ -46,7 +46,7 @@ Cita usada: «Origen de los datos: Congreso de los Diputados — Datos abiertos�
 
 - **Vota tú también**: 20 leyes con resúmenes propios redactados con IA (Claude) a partir del articulado oficial del BOE, revisados contra el texto y marcados como tales en la app, con enlace al BOE. Las disposiciones legales no son objeto de propiedad intelectual (art. 13 del texto refundido de la Ley de Propiedad Intelectual).
 - **Mis diputados**: lista oficial de diputados (datos abiertos del Congreso: en activo y de baja) y su participación calculada con el voto nominal oficial de todas las votaciones del Pleno de la legislatura. «Participación» es el porcentaje de votaciones en que votó sí, no o abstención mientras era diputado.
-- **Próximas votaciones**: agenda de El Congreso en tu mano (fecha, título oficial y enlace a la nota oficial del Congreso) y el índice oficial de artículos del BOE para los decretos-ley.
+- **Próximas votaciones**: agenda de El Congreso en tu mano (fecha, título oficial y enlace a la nota oficial del Congreso) y el índice oficial de artículos del BOE para los decretos-ley. Cuando esa agenda no recoge una votación ya celebrada (por ejemplo, las de la Diputación Permanente con las Cortes disueltas), se corrige a mano con la resolución oficial de convalidación publicada en el BOE (`pipeline/correcciones-proximas.json`), y una votación con fecha pasada nunca se muestra como anunciada.
 - **Promesas vs hechos**: en preparación; se publicará solo cuando estén revisados con el mismo criterio los programas de todos los partidos, cada promesa con cita y página.
 
 ## 5. No afiliación

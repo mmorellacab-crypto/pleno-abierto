@@ -20,7 +20,8 @@ function corto(t: string, n = 110) {
  * La primera vez (estado vacío) no avisa de nada: solo memoriza lo existente.
  */
 export function calcularAvisos(datos: Dataset, estado: EstadoAvisos | null): { avisos: Aviso[]; estado: EstadoAvisos } {
-  const proximas = (datos.proximas ?? []).filter((p) => p.estado === 'prevista' || p.estado === 'pendiente');
+  const hoy = new Date().toISOString().slice(0, 10);
+  const proximas = (datos.proximas ?? []).filter((p) => (p.estado === 'prevista' || p.estado === 'pendiente') && p.fecha >= hoy);
   const nuevo: EstadoAvisos = { proximas: proximas.map((p) => p.id), leyes: datos.leyes.map((l) => l.id) };
   if (!estado) return { avisos: [], estado: nuevo };
   const avisos: Aviso[] = [];

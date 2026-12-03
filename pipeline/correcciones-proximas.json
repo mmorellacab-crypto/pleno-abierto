@@ -1,0 +1,55 @@
+{
+  "nota": "Correcciones verificadas de la agenda de próximas votaciones. Se aplican sobre la agenda de El Congreso en tu mano cuando esta no recoge una votación ya celebrada (por ejemplo, las de la Diputación Permanente con las Cortes disueltas). Cada entrada cita la resolución oficial de convalidación publicada en el BOE.",
+  "legislatura": {
+    "disuelta": true,
+    "aviso": "Las Cortes de la XV legislatura están disueltas. Hasta que se constituya el nuevo Congreso no hay Plenos: los decretos-ley los convalida o deroga la Diputación Permanente.",
+    "fuente": "https://www.boe.es/boe/dias/2026/11/20/"
+  },
+  "proximas": [
+    {
+      "id": "rdl-30-2026",
+      "fecha": "2026-11-18",
+      "titulo": "Real Decreto-ley 30/2026, de 13 de octubre, por el que se aprueban medidas extraordinarias y urgentes de apoyo financiero a la Ciudad de Ceuta",
+      "estado": "votada",
+      "aprobada": true,
+      "organo": "Diputación Permanente",
+      "fuente": "https://www.boe.es/boe/dias/2026/11/20/"
+    },
+    {
+      "id": "rdl-33-2026",
+      "fecha": "2026-11-18",
+      "titulo": "Real Decreto-ley 33/2026, de 10 de noviembre, por el que se adoptan medidas urgentes en respuesta a los daños causados por las inundaciones y otros sucesos acaecidos entre los días 17 y 19 de octubre de 2026, como consecuencia de la Depresión Aislada en Niveles Altos (DANA), denominada Adam",
+      "estado": "votada",
+      "aprobada": true,
+      "organo": "Diputación Permanente",
+      "fuente": "https://www.boe.es/boe/dias/2026/11/20/pdfs/BOE-A-2026-24294.pdf"
+    },
+    {
+      "id": "rdl-34-2026",
+      "fecha": "2026-11-18",
+      "titulo": "Real Decreto-ley 34/2026, de 10 de noviembre, de medidas urgentes para el refuerzo de la seguridad operacional en el transporte ferroviario y la protección social del personal ferroviario",
+      "estado": "votada",
+      "aprobada": true,
+      "organo": "Diputación Permanente",
+      "fuente": "https://www.boe.es/boe/dias/2026/11/20/"
+    },
+    {
+      "id": "rdl-35-2026",
+      "fecha": "2026-11-18",
+      "titulo": "Real Decreto-ley 35/2026, de 10 de noviembre, de medidas urgentes para el reconocimiento y protección a las familias monoparentales y otras medidas de apoyo a familias",
+      "estado": "votada",
+      "aprobada": true,
+      "organo": "Diputación Permanente",
+      "fuente": "https://www.boe.es/boe/dias/2026/11/20/"
+    },
+    {
+      "id": "rdl-36-2026",
+      "fecha": "2026-11-18",
+      "titulo": "Real Decreto-ley 36/2026, de 10 de noviembre, de medidas para el adecuado despliegue de la reforma del Sistema para la Autonomía y Atención a la Dependencia",
+      "estado": "votada",
+      "aprobada": true,
+      "organo": "Diputación Permanente",
+      "fuente": "https://www.boe.es/boe/dias/2026/11/20/"
+    }
+  ]
+}

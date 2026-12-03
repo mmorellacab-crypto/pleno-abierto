@@ -111,13 +111,15 @@ export async function construirDiputados({ pedir, dormir, pausa, raiz, legislatu
 }
 
 /** Próximas votaciones anunciadas, con el índice oficial de artículos del BOE si es un decreto-ley. */
-export async function construirProximas({ pedir, ecetm }) {
+export async function construirProximas({ pedir, ecetm, correcciones = [], hoy = hoyMadrid() }) {
   let items = [];
   try {
     items = (await pedir(`${ecetm}/proximas?todas=1`)).items || [];
   } catch {
-    return [];
+    items = [];
   }
+  items = aplicarCorrecciones(items, correcciones);
+  if (!items.length) return [];
   const out = [];
   for (const p of items) {
     const eli = eliDesdeTitulo(p.titulo);
@@ -147,7 +149,38 @@ export async function construirProximas({ pedir, ecetm }) {
       articulos,
       totales: p.a_favor == null ? null : { si: p.a_favor, no: p.en_contra, abstencion: p.abstenciones },
       aprobada: p.aprobada,
+      ...(p.organo ? { organo: p.organo } : {}),
     });
   }
-  return out;
+  return descartarCaducadas(out, hoy);
+}
+
+/** Fecha de hoy en España (AAAA-MM-DD). */
+export function hoyMadrid(ahora = new Date()) {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(ahora);
+}
+
+/**
+ * Sustituye o añade votaciones verificadas (pipeline/correcciones-proximas.json) sobre la agenda
+ * de El Congreso en tu mano, que no recoge, por ejemplo, las votaciones de la Diputación Permanente.
+ */
+export function aplicarCorrecciones(items, correcciones) {
+  const porId = new Map(items.map((p) => [p.id, p]));
+  for (const c of correcciones) {
+    const previo = porId.get(c.id) || {};
+    porId.set(c.id, { ...previo, ...c, a_favor: previo.a_favor ?? null, en_contra: previo.en_contra ?? null, abstenciones: previo.abstenciones ?? null });
+  }
+  return [...porId.values()].sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+}
+
+/** Una votación con fecha pasada nunca se muestra como anunciada: si nadie confirma su resultado, se retira. */
+export function descartarCaducadas(proximas, hoy) {
+  return proximas.filter((p) => {
+    const anunciada = p.estado === 'prevista' || p.estado === 'pendiente';
+    if (anunciada && p.fecha && p.fecha < hoy) {
+      console.warn(`::warning::Votación anunciada para ${p.fecha} sin resultado confirmado; se retira de la agenda: ${p.titulo}`);
+      return false;
+    }
+    return true;
+  });
 }
