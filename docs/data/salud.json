@@ -1,0 +1,21 @@
+{
+ "comprobado": "2026-12-03",
+ "fuentes": {
+  "congreso": {
+   "estado": "error",
+   "desde": "2026-12-03T07:03:33.418Z",
+   "mensaje": "https://www.congreso.es/es/opendata/diputados: HTTP 403"
+  },
+  "ecetm": {
+   "estado": "ok",
+   "desde": "2026-12-03T07:03:33.418Z"
+  },
+  "boe": {
+   "estado": "ok",
+   "desde": "2026-12-03T07:03:33.418Z"
+  }
+ },
+ "ecetmDatosHasta": "2026-11-12",
+ "cortesDisueltas": true,
+ "pendientesDeConvalidacion": []
+}
