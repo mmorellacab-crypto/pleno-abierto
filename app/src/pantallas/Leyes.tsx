@@ -3,6 +3,7 @@ import { FlatList, Pressable, ScrollView, StyleSheet, Text, TextInput, View } fr
 import { BarraVotos, Boton, ChipPartido, ChipTema, Etiqueta, Resultado, Seccion } from '../componentes';
 import { SERIF, TEMAS, TEMA_DESCONOCIDO, UI, VOTO, colorPartido, fechaCorta } from '../estilo';
 import { FILTROS_INICIALES, Filtros, alternar, filtrar } from '../filtros';
+import { PENDIENTE_CONVALIDACION } from '../avisos-logica';
 import type { Dataset, Ley, Postura } from '../tipos';
 
 const POSTURAS: Postura[] = ['si', 'no', 'abstencion', 'dividido'];
@@ -18,6 +19,12 @@ export default function Leyes({ datos, abrir, verProximas }: { datos: Dataset; a
   const hoy = new Date().toISOString().slice(0, 10);
   // Una votación con fecha pasada nunca se muestra como anunciada.
   const proximas = (datos.proximas ?? []).filter((p) => (p.estado === 'prevista' || p.estado === 'pendiente') && p.fecha >= hoy);
+  const decretos = (datos.proximas ?? []).filter((p) => p.estado === PENDIENTE_CONVALIDACION);
+  const aviso = proximas.length
+    ? { titulo: `${proximas.length} ${proximas.length === 1 ? 'votación anunciada' : 'votaciones anunciadas'}`, texto: proximas[0].titulo }
+    : decretos.length
+      ? { titulo: `${decretos.length} ${decretos.length === 1 ? 'decreto-ley pendiente' : 'decretos-ley pendientes'} de votar`, texto: decretos[0].titulo }
+      : null;
   const legislatura = datos.estadoLegislatura;
   const cabecera = (
     <View style={s.cab}>
@@ -27,15 +34,13 @@ export default function Leyes({ datos, abrir, verProximas }: { datos: Dataset; a
           <Text style={[s.aviso2Txt, { flex: 1, fontSize: 13 }]}>{legislatura.aviso}</Text>
         </View>
       )}
-      {proximas.length > 0 && (
+      {aviso && (
         <Pressable onPress={verProximas} style={s.aviso2} accessibilityRole="button">
           <Text style={s.aviso2Icono}>🔔</Text>
           <View style={{ flex: 1 }}>
-            <Text style={s.aviso2Tit}>
-              {proximas.length} {proximas.length === 1 ? 'votación anunciada' : 'votaciones anunciadas'}
-            </Text>
+            <Text style={s.aviso2Tit}>{aviso.titulo}</Text>
             <Text style={s.aviso2Txt} numberOfLines={1}>
-              {proximas[0].titulo}
+              {aviso.texto}
             </Text>
           </View>
           <Text style={s.aviso2Flecha}>›</Text>

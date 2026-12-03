@@ -51,8 +51,9 @@ export interface Proxima {
   id: string;
   fecha: string;
   titulo: string; // título oficial
-  estado: 'prevista' | 'pendiente' | 'votada' | 'publicada' | string;
-  fuente: string; // nota oficial del Congreso
+  estado: 'prevista' | 'pendiente' | 'votada' | 'publicada' | 'Pendiente de convalidación' | string;
+  publicado?: string; // fecha de publicación en el BOE (decretos-ley)
+  fuente: string; // nota oficial del Congreso o documento del BOE
   eli: string | null; // texto en el BOE
   articulos: string[]; // índice oficial de artículos (BOE)
   totales: { si: number; no: number; abstencion: number } | null;

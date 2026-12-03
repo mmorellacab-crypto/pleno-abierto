@@ -40,7 +40,12 @@ export default function Fuentes({ datos }: { datos: Dataset }) {
           con ayuda de inteligencia artificial a partir del texto publicado en el BOE (las leyes no tienen derechos de
           autor, art. 13 LPI). Son orientativos y pueden contener errores: cada ley enlaza a su texto oficial.
         </Text>
+        <Text style={s.p}>
+          Del BOE (datos abiertos) se toman también los decretos-ley nuevos, sus convalidaciones o derogaciones (incluidas
+          las de la Diputación Permanente) y la disolución de las Cortes. Fuente: Agencia Estatal Boletín Oficial del Estado.
+        </Text>
         <Enlace texto="Boletín Oficial del Estado (boe.es)" url="https://www.boe.es" />
+        <Enlace texto="Datos abiertos del BOE y condiciones de reutilización" url="https://www.boe.es/datosabiertos/" />
       </View>
 
       <View style={s.caja}>

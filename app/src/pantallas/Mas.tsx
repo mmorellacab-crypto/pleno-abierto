@@ -63,17 +63,18 @@ export function Avisos({ datos }: { datos: Dataset }) {
         <View style={s.filaSwitch}>
           <View style={{ flex: 1 }}>
             <Titulo tam={17}>Avisarme de las votaciones</Titulo>
-            <Text style={s.texto}>Cuando se anuncie una votación y cuando se publique su resultado (con tarjeta para compartir).</Text>
+            <Text style={s.texto}>Cuando el Gobierno apruebe un decreto-ley, cuando se anuncie una votación y cuando se publique su resultado.</Text>
           </View>
           <Switch value={activo} onValueChange={cambiar} disabled={!avisosDisponibles} trackColor={{ true: UI.acento, false: '#D6D6E6' }} />
         </View>
         {mensaje ? <Text style={s.mensaje}>{mensaje}</Text> : null}
         <Text style={s.nota}>
-          La app comprueba los datos públicos cada pocas horas en segundo plano, así que el aviso puede llegar con algo de retraso. No se usa ningún servidor de notificaciones ni se guarda ningún identificador tuyo.
+          Los datos públicos se actualizan cada 2 horas. La app los comprueba en segundo plano y cada vez que la abres, así que el aviso puede llegar con algo de retraso (en iPhone, el sistema decide cuándo deja comprobar en segundo plano). No se usa ningún servidor de notificaciones ni se guarda ningún identificador tuyo.
         </Text>
       </View>
 
       <Titulo tam={19}>Próximas votaciones</Titulo>
+      {datos.estadoLegislatura?.disuelta && <Text style={s.texto}>🏛️ {datos.estadoLegislatura.aviso}</Text>}
       {proximas.length === 0 && <Text style={s.texto}>No hay votaciones anunciadas ahora mismo.</Text>}
       {proximas.map((p) => (
         <View key={p.id} style={s.caja}>
@@ -82,6 +83,17 @@ export function Avisos({ datos }: { datos: Dataset }) {
             <Text style={[s.estado, p.estado === 'publicada' && { backgroundColor: '#E3F6E5', color: '#11692A' }]}>{ESTADO[p.estado] ?? p.estado}</Text>
           </View>
           <Text style={s.tituloProx}>{p.titulo}</Text>
+          {p.estado === 'Pendiente de convalidación' && (
+            <Text style={s.texto}>
+              Publicado en el BOE el {fechaCorta(p.publicado ?? p.fecha)}. El Congreso debe convalidarlo o derogarlo en los 30 días siguientes a su promulgación (art. 86.2 de la Constitución).
+            </Text>
+          )}
+          {p.estado === 'votada' && !p.totales && p.aprobada != null && (
+            <Text style={s.texto}>
+              {/Decreto-ley/i.test(p.titulo) ? (p.aprobada ? 'Convalidado' : 'Derogado') : p.aprobada ? 'Aprobada' : 'Rechazada'}
+              {p.organo ? ` por ${p.organo === 'Pleno' ? 'el Pleno' : 'la Diputación Permanente'}` : ''}.
+            </Text>
+          )}
           {p.articulos.filter((a) => !a.startsWith('«')).length > 0 && (
             <View style={{ gap: 3 }}>
               <Text style={s.sub}>Qué contiene (índice oficial del BOE)</Text>
@@ -104,17 +116,19 @@ export function Avisos({ datos }: { datos: Dataset }) {
               </Text>
             )}
             <Text style={s.enlace} onPress={() => Linking.openURL(p.fuente)}>
-              ↗ Anuncio del Congreso
+              {p.fuente.includes('boe.es') ? (p.estado === 'votada' ? '↗ Resultado publicado en el BOE' : '↗ Publicación en el BOE') : '↗ Anuncio del Congreso'}
             </Text>
           </View>
         </View>
       ))}
-      <Text style={s.nota}>Agenda obtenida de El Congreso en tu mano a partir de las notas oficiales del Congreso. Las fechas pueden cambiar.</Text>
+      <Text style={s.nota}>
+        Agenda: El Congreso en tu mano (a partir de las notas oficiales del Congreso) y el Boletín Oficial del Estado, que es la fuente de los decretos-ley nuevos y de sus convalidaciones o derogaciones. Las fechas pueden cambiar.
+      </Text>
     </ScrollView>
   );
 }
 
-const ESTADO: Record<string, string> = { prevista: 'Prevista', pendiente: 'Pendiente', votada: 'Votada', publicada: 'Resultado publicado' };
+const ESTADO: Record<string, string> = { prevista: 'Prevista', pendiente: 'Pendiente', votada: 'Votada', publicada: 'Resultado publicado', 'Pendiente de convalidación': 'Pendiente de votar' };
 
 export function Promesas() {
   return (
