@@ -109,10 +109,11 @@ for loc in api('GET', f"/v1/appInfos/{info['id']}/appInfoLocalizations")['data']
         patch_tolerante(f"/v1/appInfoLocalizations/{loc['id']}", 'appInfoLocalizations', loc['id'],
                         {'subtitle': F['subtitulo'], 'privacyPolicyUrl': F['privacidad']})
         print('  subtítulo y URL de privacidad')
-api('PATCH', f"/v1/appInfos/{info['id']}", {'data': {'type': 'appInfos', 'id': info['id'], 'relationships': {
+# Con la versión publicada y sin otra en preparación, la información de la app no se puede editar (409): se omite.
+r_cat = api('PATCH', f"/v1/appInfos/{info['id']}", {'data': {'type': 'appInfos', 'id': info['id'], 'relationships': {
     'primaryCategory': {'data': {'type': 'appCategories', 'id': F['categoriaPrincipal']}},
-    'secondaryCategory': {'data': {'type': 'appCategories', 'id': F['categoriaSecundaria']}}}}})
-print('  categorías', F['categoriaPrincipal'], '/', F['categoriaSecundaria'])
+    'secondaryCategory': {'data': {'type': 'appCategories', 'id': F['categoriaSecundaria']}}}}}, ok_error=True)
+print('  categorías', F['categoriaPrincipal'], '/', F['categoriaSecundaria'], '(sin cambios: información publicada)' if '_error' in r_cat else '')
 patch_tolerante(f'/v1/apps/{APP}', 'apps', APP, {'contentRightsDeclaration': 'USES_THIRD_PARTY_CONTENT'})
 print('  derechos de contenido: usa contenido de terceros con derecho a usarlo')
 
