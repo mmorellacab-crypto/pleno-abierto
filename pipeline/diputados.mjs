@@ -120,6 +120,8 @@ export async function construirProximas({ pedir, ecetm, correcciones = [], boe =
     items = [];
   }
   items = aplicarCorrecciones(combinarConBOE(items, boe, hoy), correcciones);
+  const corte = new Date(new Date(`${hoy}T12:00:00Z`).getTime() - 60 * 86400000).toISOString().slice(0, 10);
+  items = items.filter((p) => !(p.estado === 'votada' || p.estado === 'publicada') || p.fecha >= corte);
   if (!items.length) return [];
   const out = [];
   for (const p of items) {
@@ -154,7 +156,9 @@ export async function construirProximas({ pedir, ecetm, correcciones = [], boe =
       ...(p.publicado ? { publicado: p.publicado } : {}),
     });
   }
-  return descartarCaducadas(out, hoy);
+  // La agenda muestra lo pendiente y los resultados de los últimos 60 días.
+  const limite = new Date(new Date(`${hoy}T12:00:00Z`).getTime() - 60 * 86400000).toISOString().slice(0, 10);
+  return descartarCaducadas(out, hoy).filter((p) => !(p.estado === 'votada' || p.estado === 'publicada') || p.fecha >= limite);
 }
 
 /** Fecha de hoy en España (AAAA-MM-DD). */
