@@ -9,7 +9,8 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GRUPOS, emparejar, fechaCongreso, fechaIso, recuentoPorGrupo, registroLey } from './lib.mjs';
-import { construirDiputados, construirProximas } from './diputados.mjs';
+import { construirDiputados, construirProximas, hoyMadrid } from './diputados.mjs';
+import { agendaDesdeBOE, leerBOE, legislaturaDesdeBOE } from './boe.mjs';
 
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -32,7 +33,32 @@ const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 const FICHERO_CORRECCIONES = path.join(RAIZ, 'pipeline', 'correcciones-proximas.json');
 const CORRECCIONES = existsSync(FICHERO_CORRECCIONES) ? JSON.parse(await readFile(FICHERO_CORRECCIONES, 'utf8')) : {};
 
+// Estado de cada fuente en esta ejecución (para docs/data/salud.json y los avisos automáticos).
+const FUENTES = { congreso: CONGRESO, ecetm: 'https://www.elcongresoentumano.es', boe: 'https://www.boe.es' };
+const consultas = Object.fromEntries(Object.keys(FUENTES).map((k) => [k, { ok: 0, error: 0, ultimoError: '' }]));
+const fuenteDe = (url) => Object.keys(FUENTES).find((k) => url.startsWith(FUENTES[k]));
+function anotar(url, ok, mensaje = '') {
+  const k = fuenteDe(url);
+  if (!k) return;
+  if (ok) consultas[k].ok += 1;
+  else if (!/HTTP 404/.test(mensaje)) {
+    consultas[k].error += 1;
+    consultas[k].ultimoError = mensaje;
+  }
+}
+
 async function pedir(url, tipo = 'json', intentos = 3) {
+  try {
+    const r = await pedirSinAnotar(url, tipo, intentos);
+    anotar(url, true);
+    return r;
+  } catch (e) {
+    anotar(url, false, e.message);
+    throw e;
+  }
+}
+
+async function pedirSinAnotar(url, tipo, intentos) {
   for (let i = 1; i <= intentos; i += 1) {
     try {
       const esCongreso = url.startsWith(CONGRESO);
@@ -127,14 +153,32 @@ function gruposPresentes(registros) {
 }
 
 export async function main() {
-  const [salud, cats, leyes] = [await pedir(`${ECETM}/health`), await pedir(`${ECETM}/categorias`), await leyesECETM()];
+  const previo = existsSync(SALIDA) ? JSON.parse(await readFile(SALIDA, 'utf8')) : null;
+  const hoy = hoyMadrid();
+
+  // El Congreso en tu mano: si no responde, se conservan las leyes ya publicadas y se sigue con el resto.
+  let salud, cats, leyes;
+  try {
+    [salud, cats, leyes] = [await pedir(`${ECETM}/health`), await pedir(`${ECETM}/categorias`), await leyesECETM()];
+  } catch (e) {
+    if (!previo) throw e;
+    console.warn(`::warning::El Congreso en tu mano no responde (${e.message}): se conservan las leyes publicadas.`);
+    salud = { legislatura: previo.legislatura, version: previo.fuentes.ecetm.datosHasta };
+    cats = { categorias: previo.temas.map((t) => ({ id: t.id, label: t.nombre })) };
+    leyes = null;
+  }
   LEGISLATURA ||= salud.legislatura || 'XV';
-  console.log(`El Congreso en tu mano: ${leyes.length} leyes, legislatura ${LEGISLATURA} (datos hasta ${salud.version})`);
+  console.log(`El Congreso en tu mano: ${leyes ? leyes.length : 'sin respuesta'}, legislatura ${LEGISLATURA} (datos hasta ${salud.version})`);
+
+  // BOE: decretos-ley nuevos, convalidaciones (también de la Diputación Permanente) y disolución de las Cortes.
+  const boe = await leerBOE({ pedir, dormir, pausa: Math.min(PAUSA_MS, 250), raiz: RAIZ, hoy, dias: Number(process.env.PLENO_BOE_DIAS ?? 120) });
+  for (const e of boe.errores) console.warn(`::warning::BOE ${e}`);
+  const estadoLegislatura = legislaturaDesdeBOE(boe.items, hoy) || CORRECCIONES.legislatura || null;
 
   const dias = {};
   const registros = [];
   const sinOficial = [];
-  for (const ley of leyes) {
+  for (const ley of leyes || []) {
     let m = null;
     try {
       dias[ley.fecha] ??= await diaOficial(ley.fecha);
@@ -145,6 +189,7 @@ export async function main() {
     if (!m) sinOficial.push(`${ley.fecha} ${ley.tituloOficial.slice(0, 90)}`);
     registros.push(registroLey(ley, m));
   }
+  if (!leyes) registros.push(...previo.leyes);
   registros.sort((a, b) => b.fecha.localeCompare(a.fecha));
 
   const dataset = {
@@ -168,16 +213,15 @@ export async function main() {
       },
     },
     temas: cats.categorias.map((c) => ({ id: c.id, nombre: c.label })),
-    ...(CORRECCIONES.legislatura ? { estadoLegislatura: CORRECCIONES.legislatura } : {}),
-    proximas: await construirProximas({ pedir, ecetm: ECETM, correcciones: CORRECCIONES.proximas || [] }),
+    ...(estadoLegislatura ? { estadoLegislatura } : {}),
+    proximas: await construirProximas({ pedir, ecetm: ECETM, correcciones: CORRECCIONES.proximas || [], boe: agendaDesdeBOE(boe.items), hoy }),
     grupos: gruposPresentes(registros),
     leyes: registros,
   };
 
   // Salvaguarda: si el Congreso no responde, no se sustituyen datos buenos por otros peores.
   const conOficialNuevo = registros.filter((r) => r.fuenteVotos === 'congreso').length;
-  if (existsSync(SALIDA)) {
-    const previo = JSON.parse(await readFile(SALIDA, 'utf8'));
+  if (previo) {
     const conOficialPrevio = previo.leyes.filter((r) => r.fuenteVotos === 'congreso').length;
     if (conOficialNuevo < conOficialPrevio * 0.9) {
       throw new Error(`Solo ${conOficialNuevo} leyes con voto oficial (antes ${conOficialPrevio}): no se guardan los datos.`);
@@ -198,9 +242,36 @@ export async function main() {
       console.warn(`::warning::No se pudieron actualizar los diputados: ${e.message}`);
     }
   }
+  await guardarSalud({ hoy, ecetmHasta: salud.version, estadoLegislatura, proximas: dataset.proximas });
   const conOficial = registros.filter((r) => r.fuenteVotos === 'congreso').length;
   console.log(`\nGuardado ${path.relative(RAIZ, SALIDA)}: ${registros.length} leyes, ${conOficial} con voto oficial.`);
   if (sinOficial.length) console.log(`Sin votación oficial emparejada (${sinOficial.length}):\n  ${sinOficial.join('\n  ')}`);
+}
+
+/**
+ * docs/data/salud.json: estado de cada fuente y desde cuándo. Solo cambia cuando cambia un estado
+ * (o una vez al día), así el repositorio no se llena de commits pero se sabe si algo deja de responder.
+ */
+async function guardarSalud({ hoy, ecetmHasta, estadoLegislatura, proximas }) {
+  const fichero = path.join(path.dirname(SALIDA), 'salud.json');
+  const previa = existsSync(fichero) ? JSON.parse(await readFile(fichero, 'utf8')) : { fuentes: {} };
+  const ahora = new Date().toISOString();
+  const fuentes = {};
+  for (const [k, c] of Object.entries(consultas)) {
+    const antes = previa.fuentes?.[k];
+    const estado = c.error === 0 ? (c.ok ? 'ok' : antes?.estado || 'sin-consultar') : c.ok ? 'parcial' : 'error';
+    const mensaje = c.error ? c.ultimoError.slice(0, 300) : '';
+    fuentes[k] = { estado, desde: antes && antes.estado === estado ? antes.desde : ahora, ...(mensaje ? { mensaje } : {}) };
+  }
+  const salud = {
+    comprobado: hoy,
+    fuentes,
+    ecetmDatosHasta: ecetmHasta,
+    cortesDisueltas: Boolean(estadoLegislatura?.disuelta),
+    pendientesDeConvalidacion: proximas.filter((p) => p.estado === 'Pendiente de convalidación').map((p) => ({ id: p.id, publicado: p.publicado || p.fecha })),
+  };
+  await writeFile(fichero, JSON.stringify(salud, null, 1));
+  for (const [k, f] of Object.entries(fuentes)) console.log(`Fuente ${k}: ${f.estado} desde ${f.desde}${f.mensaje ? ` (${f.mensaje})` : ''}`);
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

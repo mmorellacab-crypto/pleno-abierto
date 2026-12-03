@@ -1,16 +1,18 @@
-# Actualiza los datos cada semana (y cuando lo lances a mano desde la pestaña Actions).
-# Descarga los votos oficiales del Congreso y la lista de leyes/temas de El Congreso en tu mano,
-# genera docs/data/dataset.json y lo publica en GitHub Pages (carpeta docs/).
+# Actualiza los datos cada 2 horas (de 05:17 a 21:17 UTC) y cuando lo lances a mano desde la pestaña Actions.
+# Fuentes: votos oficiales del Congreso, BOE (decretos-ley, convalidaciones y disolución de las Cortes) y la
+# lista de leyes/temas y agenda de El Congreso en tu mano. Genera docs/data/dataset.json (publicado en GitHub Pages).
+# Vigilancia: si una fuente deja de responder más de 6 horas, o la actualización falla, se abre una incidencia
+# en el repositorio (GitHub la notifica por correo) que se cierra sola cuando todo vuelve a funcionar.
 name: Actualizar datos
 
 on:
   schedule:
-    - cron: '17 5 * * *' # cada día a las 05:17 UTC
-    - cron: '47 20 * * 2-4' # martes a jueves por la noche (días habituales de Pleno)
+    - cron: '17 5-21/2 * * *'
   workflow_dispatch:
 
 permissions:
   contents: write
+  issues: write # solo para la incidencia de vigilancia
 
 concurrency:
   group: datos
@@ -38,5 +40,12 @@ jobs:
             echo "Sin cambios en los datos."
           else
             git commit -m "Datos actualizados $(date -u +%Y-%m-%d)"
-            git push
+            git pull --rebase -q && git push
           fi
+      - name: Vigilancia
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          AVISAR_A: ${{ github.repository_owner }}
+          FALLO: ${{ job.status == 'success' && '0' || '1' }}
+        run: node pipeline/vigilar.mjs

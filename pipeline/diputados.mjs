@@ -111,14 +111,15 @@ export async function construirDiputados({ pedir, dormir, pausa, raiz, legislatu
 }
 
 /** Próximas votaciones anunciadas, con el índice oficial de artículos del BOE si es un decreto-ley. */
-export async function construirProximas({ pedir, ecetm, correcciones = [], hoy = hoyMadrid() }) {
+export async function construirProximas({ pedir, ecetm, correcciones = [], boe = [], hoy = hoyMadrid(), alFallar = () => {} }) {
   let items = [];
   try {
     items = (await pedir(`${ecetm}/proximas?todas=1`)).items || [];
-  } catch {
+  } catch (e) {
+    alFallar(e);
     items = [];
   }
-  items = aplicarCorrecciones(items, correcciones);
+  items = aplicarCorrecciones(combinarConBOE(items, boe, hoy), correcciones);
   if (!items.length) return [];
   const out = [];
   for (const p of items) {
@@ -150,6 +151,7 @@ export async function construirProximas({ pedir, ecetm, correcciones = [], hoy =
       totales: p.a_favor == null ? null : { si: p.a_favor, no: p.en_contra, abstencion: p.abstenciones },
       aprobada: p.aprobada,
       ...(p.organo ? { organo: p.organo } : {}),
+      ...(p.publicado ? { publicado: p.publicado } : {}),
     });
   }
   return descartarCaducadas(out, hoy);
@@ -169,6 +171,26 @@ export function aplicarCorrecciones(items, correcciones) {
   for (const c of correcciones) {
     const previo = porId.get(c.id) || {};
     porId.set(c.id, { ...previo, ...c, a_favor: previo.a_favor ?? null, en_contra: previo.en_contra ?? null, abstenciones: previo.abstenciones ?? null });
+  }
+  return [...porId.values()].sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
+}
+
+/**
+ * Combina la agenda de El Congreso en tu mano con lo publicado en el BOE (fuente oficial):
+ * una convalidación o derogación publicada en el BOE prevalece; un decreto-ley nuevo se añade
+ * como «Pendiente de convalidación» salvo que la agenda ya tenga fijada su votación.
+ */
+export function combinarConBOE(items, boe, hoy) {
+  const porId = new Map(items.map((p) => [p.id, p]));
+  for (const b of boe) {
+    const previo = porId.get(b.id);
+    if (!previo) porId.set(b.id, b);
+    else if (b.estado === 'votada') porId.set(b.id, { ...previo, ...b, a_favor: previo.a_favor ?? null, en_contra: previo.en_contra ?? null, abstenciones: previo.abstenciones ?? null });
+    else {
+      const agendada = (previo.estado === 'prevista' || previo.estado === 'pendiente') && previo.fecha >= hoy;
+      if (!agendada && previo.estado !== 'votada' && previo.estado !== 'publicada') porId.set(b.id, { ...previo, ...b });
+      else porId.set(b.id, { ...b, ...previo, publicado: b.publicado });
+    }
   }
   return [...porId.values()].sort((a, b) => String(b.fecha).localeCompare(String(a.fecha)));
 }

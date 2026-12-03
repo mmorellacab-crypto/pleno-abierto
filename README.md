@@ -27,12 +27,12 @@ Colores: azul = Sí, rojo = No, amarillo = Abstención, gris = Dividido / No vot
 
 ```
 Congreso (datos abiertos) ─┐
-                           ├─> pipeline/build.mjs ─> docs/data/dataset.json ─> GitHub Pages ─> app
-El Congreso en tu mano ────┘        (GitHub Actions, cada lunes)                (copia incluida en la app para usarla sin conexión)
+BOE (datos abiertos) ──────┼─> pipeline/build.mjs ─> docs/data/dataset.json ─> GitHub Pages ─> app
+El Congreso en tu mano ────┘   (GitHub Actions, cada 2 horas)               (copia incluida en la app para usarla sin conexión)
 ```
 
 1. `pipeline/build.mjs` pide a El Congreso en tu mano la lista de leyes y su tema, localiza la votación oficial de cada una en los datos abiertos del Congreso (por título, número de norma y totales), y suma el voto nominal por grupo.
-2. `.github/workflows/datos.yml` lo ejecuta cada semana y guarda el resultado en `docs/data/dataset.json`.
+2. `.github/workflows/datos.yml` lo ejecuta cada 2 horas (de 05:17 a 21:17 UTC), guarda el resultado en `docs/data/dataset.json` y el estado de cada fuente en `docs/data/salud.json`. Si una fuente deja de responder más de 6 horas, `pipeline/vigilar.mjs` abre una incidencia en el repositorio (aviso por correo) y la cierra cuando se recupera.
 3. `.github/workflows/android.yml` compila la app (APK para instalar y AAB para Google Play).
 
 ## Puesta en marcha (una sola vez)

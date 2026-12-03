@@ -100,3 +100,50 @@ test('agenda: las correcciones sustituyen o añaden votaciones y las caducadas s
   assert.equal(r.find((p) => p.id === 'b').a_favor, 10);
   assert.equal(hoyMadrid(new Date('2026-12-02T23:30:00Z')), '2026-12-03');
 });
+
+test('BOE: decretos-ley, convalidaciones de la Diputación Permanente y disolución', async () => {
+  const { extraerSumario, completarDesdeTexto, agendaDesdeBOE, legislaturaDesdeBOE, ESTADO_PENDIENTE_CONVALIDACION } = await import('./boe.mjs');
+  const { combinarConBOE } = await import('./diputados.mjs');
+  const sumario = (deps) => ({ data: { sumario: { diario: [{ seccion: [{ codigo: '1', departamento: deps }] }] } } });
+  const it = (id, titulo) => ({ identificador: id, titulo, url_html: `h/${id}`, url_pdf: { texto: `p/${id}` }, url_xml: `x/${id}` });
+  const d1 = extraerSumario(sumario([
+    { nombre: 'JEFATURA DEL ESTADO', epigrafe: [{ item: [it('A1', 'Real Decreto-ley 35/2026, de 10 de noviembre, de medidas urgentes para familias.'), it('A2', 'Real Decreto-ley 40/2026, de 1 de diciembre, de algo nuevo.')] }] },
+    { nombre: 'MINISTERIO X', epigrafe: { item: it('A3', 'Real Decreto 9/2026, de 1 de enero, otra cosa.') } },
+  ]));
+  assert.deepEqual(d1.map((x) => x.tipo), ['rdl', 'rdl']);
+  const d2 = extraerSumario(sumario([{ nombre: 'CORTES GENERALES', epigrafe: { item: [it('B1', 'Resolución de 18 de noviembre de 2026, del Congreso de los Diputados, por la que se ordena la publicación del Acuerdo de convalidación del Real Decreto-ley 35/2026, de 10 de noviembre, de medidas urgentes para familias.'), it('B2', 'Resolución de 26 de febrero de 2026, del Congreso de los Diputados, por la que se ordena la publicación del Acuerdo de derogación del Real Decreto-ley 2/2026, de 3 de febrero, de financiación.')] } }]));
+  completarDesdeTexto(d2[0], '<p>la Diputación Permanente del Congreso de los Diputados, en su sesión del día de hoy, acordó convalidar</p>');
+  completarDesdeTexto(d2[1], '<p>el Congreso de los Diputados, en su sesión del día de hoy, acordó derogar</p>');
+  const dis = extraerSumario(sumario([{ nombre: 'JEFATURA DEL ESTADO', epigrafe: { item: it('C1', 'Real Decreto 806/2026, de 5 de octubre, de disolución del Congreso de los Diputados y del Senado y de convocatoria de elecciones.') } }]))[0];
+  completarDesdeTexto(dis, '<p>que se celebrarán el domingo 29 de noviembre de 2026.</p><p>se reunirán, en sesiones constitutivas, el día 23 de diciembre, a las diez horas.</p>');
+  assert.equal(dis.elecciones, '2026-11-29');
+  assert.equal(dis.constitucion, '2026-12-23');
+  const items = [...d1.map((x) => ({ ...x, publicado: '2026-11-11' })), ...d2.map((x) => ({ ...x, publicado: '2026-11-20' })), { ...dis, publicado: '2026-10-06' }];
+  const agenda = agendaDesdeBOE(items);
+  const r35 = agenda.find((p) => p.id === 'rdl-35-2026');
+  assert.equal(r35.estado, 'votada');
+  assert.equal(r35.aprobada, true);
+  assert.equal(r35.fecha, '2026-11-18');
+  assert.equal(r35.organo, 'Diputación Permanente');
+  assert.equal(agenda.find((p) => p.id === 'rdl-2-2026').aprobada, false);
+  assert.equal(agenda.find((p) => p.id === 'rdl-40-2026').estado, ESTADO_PENDIENTE_CONVALIDACION);
+  // La agenda de El Congreso en tu mano marca el 35 como pendiente: prevalece el BOE.
+  const comb = combinarConBOE([{ id: 'rdl-35-2026', fecha: '2026-11-18', estado: 'pendiente', titulo: 't' }, { id: 'rdl-40-2026', fecha: '2026-12-10', estado: 'prevista', titulo: 't' }], agenda, '2026-12-03');
+  assert.equal(comb.find((p) => p.id === 'rdl-35-2026').estado, 'votada');
+  assert.equal(comb.find((p) => p.id === 'rdl-40-2026').estado, 'prevista');
+  const leg = legislaturaDesdeBOE(items, '2026-12-03');
+  assert.equal(leg.disuelta, true);
+  assert.match(leg.aviso, /se celebraron el 29 de noviembre/);
+  assert.equal(legislaturaDesdeBOE(items, '2026-12-23'), null);
+});
+
+test('vigilancia: avisa de fuentes caídas más de 6 h y no de fallos puntuales', async () => {
+  const { calcularAlertas } = await import('./vigilar.mjs');
+  const ahora = new Date('2026-12-03T12:00:00Z').getTime();
+  const base = { comprobado: '2026-12-03', ecetmDatosHasta: '2026-11-12', cortesDisueltas: true, pendientesDeConvalidacion: [] };
+  const ok = calcularAlertas({ ahora, dataset: { generado: '2026-12-03T11:00:00Z' }, salud: { ...base, fuentes: { boe: { estado: 'ok', desde: '2026-12-01T00:00:00Z' }, congreso: { estado: 'error', desde: '2026-12-03T09:00:00Z' } } } });
+  assert.deepEqual(ok, []);
+  const mal = calcularAlertas({ ahora, dataset: { generado: '2026-12-02T11:00:00Z' }, fallo: true, salud: { ...base, ecetmDatosHasta: '2026-11-01', cortesDisueltas: false, pendientesDeConvalidacion: [{ id: 'rdl-1-2026', publicado: '2026-10-01' }], fuentes: { congreso: { estado: 'error', desde: '2026-11-26T21:35:00Z', mensaje: 'HTTP 403' } } } });
+  assert.equal(mal.length, 5);
+  assert.ok(mal.some((a) => a.includes('congreso.es') && a.includes('HTTP 403')));
+});
