@@ -100,6 +100,22 @@ def patch_tolerante(path, tipo, id_, attrs):
     raise SystemExit(1)
 
 
+# 0. Versión (la de app/app.json; si no existe todavía en App Store Connect, se crea). Va primero: al crearla,
+# Apple abre una «información de la app» editable (categorías, clasificación por edades).
+VERSION = json.load(open(os.path.join(os.path.dirname(__file__), '..', '..', 'app', 'app.json')))['expo']['version']
+paso(f'Versión {VERSION}')
+EDITABLES = ('PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED', 'INVALID_BINARY')
+versiones = api('GET', f'/v1/apps/{APP}/appStoreVersions?filter[platform]=IOS&limit=20')['data']
+ver = next((v for v in versiones if v['attributes']['versionString'] == VERSION and v['attributes']['appStoreState'] in EDITABLES), None) \
+    or next((v for v in versiones if v['attributes']['appStoreState'] in EDITABLES), None)
+if ver and ver['attributes']['versionString'] != VERSION:
+    patch_tolerante(f"/v1/appStoreVersions/{ver['id']}", 'appStoreVersions', ver['id'], {'versionString': VERSION})
+if not ver:
+    ver = api('POST', '/v1/appStoreVersions', {'data': {'type': 'appStoreVersions', 'attributes': {'platform': 'IOS', 'versionString': VERSION},
+                                                        'relationships': {'app': {'data': {'type': 'apps', 'id': APP}}}}})['data']
+    print('  versión', VERSION, 'creada')
+VID = ver['id']
+
 # 1. Información de la app
 paso('Información de la app')
 infos = api('GET', f'/v1/apps/{APP}/appInfos')['data']
@@ -177,20 +193,8 @@ if (disp.get('data') or {}).get('id'):
                 print('  China continental excluida (requiere declaraciones específicas de ese país)')
         url = (r.get('links') or {}).get('next')
 
-# 4. Versión (la de app/app.json; si no existe todavía en App Store Connect, se crea)
-VERSION = json.load(open(os.path.join(os.path.dirname(__file__), '..', '..', 'app', 'app.json')))['expo']['version']
+# 4. Versión (creada o localizada al principio)
 paso(f'Versión {VERSION}')
-EDITABLES = ('PREPARE_FOR_SUBMISSION', 'DEVELOPER_REJECTED', 'REJECTED', 'METADATA_REJECTED', 'INVALID_BINARY')
-versiones = api('GET', f'/v1/apps/{APP}/appStoreVersions?filter[platform]=IOS&limit=20')['data']
-ver = next((v for v in versiones if v['attributes']['versionString'] == VERSION and v['attributes']['appStoreState'] in EDITABLES), None) \
-    or next((v for v in versiones if v['attributes']['appStoreState'] in EDITABLES), None)
-if ver and ver['attributes']['versionString'] != VERSION:
-    patch_tolerante(f"/v1/appStoreVersions/{ver['id']}", 'appStoreVersions', ver['id'], {'versionString': VERSION})
-if not ver:
-    ver = api('POST', '/v1/appStoreVersions', {'data': {'type': 'appStoreVersions', 'attributes': {'platform': 'IOS', 'versionString': VERSION},
-                                                        'relationships': {'app': {'data': {'type': 'apps', 'id': APP}}}}})['data']
-    print('  versión', VERSION, 'creada')
-VID = ver['id']
 patch_tolerante(f'/v1/appStoreVersions/{VID}', 'appStoreVersions', VID, {'copyright': F['copyright']})
 vloc = next(l for l in api('GET', f'/v1/appStoreVersions/{VID}/appStoreVersionLocalizations')['data']
             if l['attributes']['locale'] == F['locale'])
