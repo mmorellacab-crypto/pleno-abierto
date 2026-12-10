@@ -4,7 +4,7 @@
   "congreso": {
    "estado": "error",
    "desde": "2026-12-06T14:14:25.275Z",
-   "mensaje": "https://www.congreso.es/es/opendata/diputados: HTTP 403"
+   "mensaje": "https://www.congreso.es/es/opendata/diputados: fetch failed"
   },
   "ecetm": {
    "estado": "ok",
