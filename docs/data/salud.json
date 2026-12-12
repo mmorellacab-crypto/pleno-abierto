@@ -1,5 +1,5 @@
 {
- "comprobado": "2026-12-11",
+ "comprobado": "2026-12-12",
  "fuentes": {
   "congreso": {
    "estado": "error",
@@ -7,8 +7,9 @@
    "mensaje": "https://www.congreso.es/es/opendata/diputados: HTTP 403"
   },
   "ecetm": {
-   "estado": "ok",
-   "desde": "2026-12-03T07:03:33.418Z"
+   "estado": "error",
+   "desde": "2026-12-12T06:40:36.350Z",
+   "mensaje": "https://www.elcongresoentumano.es/api/public/v1/proximas?todas=1: HTTP 403"
   },
   "boe": {
    "estado": "ok",
@@ -17,5 +18,14 @@
  },
  "ecetmDatosHasta": "2026-11-12",
  "cortesDisueltas": true,
- "pendientesDeConvalidacion": []
+ "pendientesDeConvalidacion": [
+  {
+   "id": "rdl-27-2026",
+   "publicado": "2026-10-01"
+  },
+  {
+   "id": "rdl-26-2026",
+   "publicado": "2026-09-30"
+  }
+ ]
 }
