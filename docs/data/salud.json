@@ -20,12 +20,20 @@
  "cortesDisueltas": true,
  "pendientesDeConvalidacion": [
   {
-   "id": "rdl-27-2026",
-   "publicado": "2026-10-01"
+   "id": "rdl-42-2026",
+   "publicado": "2026-11-25"
   },
   {
-   "id": "rdl-26-2026",
-   "publicado": "2026-09-30"
+   "id": "rdl-43-2026",
+   "publicado": "2026-11-25"
+  },
+  {
+   "id": "rdl-44-2026",
+   "publicado": "2026-11-25"
+  },
+  {
+   "id": "rdl-45-2026",
+   "publicado": "2026-11-25"
   }
  ]
 }
