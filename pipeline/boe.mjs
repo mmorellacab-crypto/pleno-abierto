@@ -31,15 +31,18 @@ export function fechaTexto(dia, mes, anio) {
 const textoPlano = (xml) => String(xml).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
 
 /** Extrae del sumario JSON de un día los elementos que interesan a la agenda. */
+// La API anida a veces los hijos dentro de «texto» (p. ej. en los BOE extraordinarios con una sola sección).
+const hijos = (nodo, clave) => [].concat(nodo?.[clave] ?? nodo?.texto?.[clave] ?? []);
+
 export function extraerSumario(json) {
   const out = [];
   const diarios = [].concat(json?.data?.sumario?.diario || []);
   for (const diario of diarios)
-    for (const sec of [].concat(diario.seccion || [])) {
+    for (const sec of hijos(diario, 'seccion')) {
       if (sec.codigo !== '1') continue; // I. Disposiciones generales
-      for (const dep of [].concat(sec.departamento || []))
-        for (const ep of [].concat(dep.epigrafe || []))
-          for (const it of [].concat(ep.item || [])) {
+      for (const dep of hijos(sec, 'departamento'))
+        for (const ep of hijos(dep, 'epigrafe'))
+          for (const it of hijos(ep, 'item')) {
             const titulo = quitarPunto(it.titulo || '');
             const base = { id: it.identificador, titulo, html: it.url_html, pdf: it.url_pdf?.texto || it.url_pdf, xml: it.url_xml };
             if (dep.nombre === 'JEFATURA DEL ESTADO' && RE_RDL.test(titulo)) out.push({ tipo: 'rdl', ...base });

@@ -147,3 +147,16 @@ test('vigilancia: avisa de fuentes caídas más de 6 h y no de fallos puntuales'
   assert.equal(mal.length, 5);
   assert.ok(mal.some((a) => a.includes('congreso.es') && a.includes('HTTP 403')));
 });
+
+test('BOE: sumario extraordinario con los hijos dentro de «texto»', async () => {
+  const { extraerSumario } = await import('./boe.mjs');
+  const json = { data: { sumario: { diario: [
+    { numero: '244', seccion: [{ codigo: '1', departamento: [] }] },
+    { numero: '245', seccion: { codigo: '1', texto: { departamento: { nombre: 'CORTES GENERALES', texto: { epigrafe: [{ item: [
+      { identificador: 'BOE-A-2026-20526', titulo: 'Resolución de 2 de octubre de 2026, del Congreso de los Diputados, por la que se ordena la publicación del Acuerdo de derogación del Real Decreto-ley 26/2026, de 29 de septiembre, de vivienda.', url_pdf: { texto: 'p' }, url_html: 'h', url_xml: 'x' },
+    ] }] } } } } },
+  ] } } };
+  const r = extraerSumario(json);
+  assert.equal(r.length, 1);
+  assert.equal(r[0].tipo, 'resolucion');
+});
