@@ -1,9 +1,10 @@
 {
- "comprobado": "2026-12-20",
+ "comprobado": "2026-12-21",
  "fuentes": {
   "congreso": {
-   "estado": "ok",
-   "desde": "2026-12-20T20:47:30.131Z"
+   "estado": "error",
+   "desde": "2026-12-21T00:24:18.933Z",
+   "mensaje": "https://www.congreso.es/es/opendata/diputados: HTTP 403"
   },
   "ecetm": {
    "estado": "error",
@@ -11,9 +12,8 @@
    "mensaje": "https://www.elcongresoentumano.es/api/public/v1/proximas?todas=1: HTTP 403"
   },
   "boe": {
-   "estado": "error",
-   "desde": "2026-12-20T20:47:30.131Z",
-   "mensaje": "https://www.boe.es/eli/es/rdl/2026/10/06/29: fetch failed"
+   "estado": "ok",
+   "desde": "2026-12-21T00:24:18.933Z"
   }
  },
  "ecetmDatosHasta": "2026-11-12",
