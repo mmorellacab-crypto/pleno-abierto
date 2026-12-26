@@ -12,8 +12,9 @@
    "mensaje": "https://www.elcongresoentumano.es/api/public/v1/proximas?todas=1: HTTP 403"
   },
   "boe": {
-   "estado": "ok",
-   "desde": "2026-12-21T00:24:18.933Z"
+   "estado": "error",
+   "desde": "2026-12-26T11:56:00.302Z",
+   "mensaje": "https://www.boe.es/eli/es/rdl/2026/10/06/29: fetch failed"
   }
  },
  "ecetmDatosHasta": "2026-11-12",
