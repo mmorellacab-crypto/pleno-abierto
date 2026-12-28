@@ -41,6 +41,6 @@
     },
     "cross-spawn": "^7.1.0",
     "terser": "^5.51.3",
-    "node-forge": "^1.4.4"
+    "node-forge": "^1.5.0"
   }
 }
