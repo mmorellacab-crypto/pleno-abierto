@@ -2,8 +2,9 @@
  "comprobado": "2026-12-31",
  "fuentes": {
   "congreso": {
-   "estado": "ok",
-   "desde": "2026-12-31T13:07:58.267Z"
+   "estado": "error",
+   "desde": "2026-12-31T20:33:00.947Z",
+   "mensaje": "https://www.congreso.es/es/opendata/diputados: HTTP 403"
   },
   "ecetm": {
    "estado": "error",
