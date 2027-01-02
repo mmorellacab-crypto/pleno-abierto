@@ -1,5 +1,5 @@
 {
- "comprobado": "2027-01-01",
+ "comprobado": "2027-01-02",
  "fuentes": {
   "congreso": {
    "estado": "error",
@@ -12,9 +12,8 @@
    "mensaje": "https://www.elcongresoentumano.es/api/public/v1/proximas?todas=1: HTTP 403"
   },
   "boe": {
-   "estado": "error",
-   "desde": "2027-01-01T21:56:18.757Z",
-   "mensaje": "https://www.boe.es/eli/es/rdl/2026/10/06/29: fetch failed"
+   "estado": "ok",
+   "desde": "2027-01-02T12:14:50.569Z"
   }
  },
  "ecetmDatosHasta": "2026-11-12",
